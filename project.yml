@@ -19,9 +19,6 @@ targets:
         excludes:
           - "使用示例.swift"
       - path: Sources/Bookshelf
-    resources:
-      - path: Resources
-      - path: App/Assets.xcassets
       - path: Config.plist
     dependencies:
       - sdk: SwiftUI.framework
