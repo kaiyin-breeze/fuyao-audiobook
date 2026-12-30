@@ -110,6 +110,28 @@ struct Config {
         return TTSProvider(rawValue: providerString) ?? .azure
     }
 
+    /// TTS 接口地址（可指向任意 OpenAI 兼容的语音服务，如硅基流动）
+    static var ttsBaseURL: String? {
+        if let url = ProcessInfo.processInfo.environment["TTS_BASE_URL"], !url.isEmpty {
+            return url
+        }
+        if let url = loadFromPlist(key: "TTS_BASE_URL"), !url.isEmpty {
+            return url
+        }
+        return nil
+    }
+
+    /// TTS 模型名称（OpenAI 分支用，默认 tts-1-hd）
+    static var ttsModel: String {
+        if let model = ProcessInfo.processInfo.environment["TTS_MODEL"], !model.isEmpty {
+            return model
+        }
+        if let model = loadFromPlist(key: "TTS_MODEL"), !model.isEmpty {
+            return model
+        }
+        return "tts-1-hd"
+    }
+
     /// Azure 区域
     static var azureRegion: String {
         return ProcessInfo.processInfo.environment["AZURE_REGION"]
