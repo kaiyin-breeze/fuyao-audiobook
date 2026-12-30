@@ -109,6 +109,7 @@ public class AudioBookGenerator {
         let ttsCfg = TTSConfig(
             provider: ttsProvider,
             apiKey: ttsApiKey,
+            baseURL: Config.ttsBaseURL,
             maxConcurrentRequests: Config.maxConcurrentTasks
         )
         let ttsEngineConfigured = TTSEngine(config: ttsCfg)
