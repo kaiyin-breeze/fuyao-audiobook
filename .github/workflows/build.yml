@@ -1,0 +1,82 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          LATEST_XCODE=$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)
+          if [ -n "$LATEST_XCODE" ]; then sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"; fi
+          xcodebuild -version
+          sw_vers
+
+      - name: Install XcodeGen
+        run: |
+          brew install xcodegen || {
+            curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+            unzip -oq /tmp/xcodegen.zip -d /tmp/xg
+            sudo cp /tmp/xg/xcodegen/bin/xcodegen /usr/local/bin/xcodegen
+            sudo chmod +x /usr/local/bin/xcodegen
+          }
+          xcodegen --version
+
+      - name: Prepare Config.plist
+        run: |
+          if [ -f Config.plist.template ]; then cp Config.plist.template Config.plist; fi
+          ls -l Config.plist || true
+
+      - name: Generate Xcode project
+        run: |
+          xcodegen generate
+          ls -d *.xcodeproj
+
+      - name: Build unsigned .app
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild -project 扶摇.xcodeproj \
+            -scheme 扶摇 \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=16.0 \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            clean build 2>&1 | tee build/xcodebuild.log || {
+              echo "===== ERRORS ====="
+              grep -n -C 3 "error:" build/xcodebuild.log | head -n 120
+              echo "===== TAIL ====="
+              tail -n 60 build/xcodebuild.log
+              exit 1
+            }
+
+      - name: Package unsigned .ipa
+        run: |
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/*.app build/Payload/
+          cd build
+          zip -qry Fuyao-unsigned.ipa Payload
+          ls -l Fuyao-unsigned.ipa
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' Payload/*.app/Info.plist || true
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fuyao-unsigned-ipa
+          path: build/Fuyao-unsigned.ipa
+          if-no-files-found: error
