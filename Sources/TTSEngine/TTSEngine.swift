@@ -148,7 +148,7 @@ final class TTSEngine: TTSEngineProtocol, @unchecked Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
         let body: [String: Any] = [
-            "model": "tts-1-hd",
+            "model": Config.ttsModel,
             "input": text,
             "voice": voice.id,
             "response_format": "mp3",
