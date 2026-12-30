@@ -137,6 +137,9 @@ struct VoiceLibrary {
 
     /// OpenAI 音色
     static let openAIVoices: [Voice] = [
+        // 自定义克隆音色（硅基流动 CosyVoice2，走 OpenAI 兼容接口）
+        Voice(id: "speech:aye:d38nuk6cnncc73dg8tpg:jhdtmekeyefjqpgwjvxx", name: "阿野·主声", gender: .male, provider: .openai, description: "自定义克隆音色、适合旁白"),
+        Voice(id: "speech:aye:d38nuk6cnncc73dg8tpg:cagnzabkodzqbrnkzlmc", name: "阿野·副声", gender: .male, provider: .openai, description: "自定义克隆音色、适合对话"),
         Voice(id: "alloy", name: "Alloy", gender: .neutral, provider: .openai, description: "中性、平衡"),
         Voice(id: "echo", name: "Echo", gender: .male, provider: .openai, description: "男性、沉稳"),
         Voice(id: "fable", name: "Fable", gender: .male, provider: .openai, description: "男性、叙事感"),
@@ -250,15 +253,16 @@ struct VoiceLibrary {
                 return azureVoices.first { $0.id == "zh-CN-XiaoxiaoNeural" }
             }
         case .openai:
+            // OpenAI 兼容的自建/第三方服务通常只认固定音色表，
+            // 这里统一回落到配置里存在的自定义音色，避免分配出不存在的 id。
             switch gender {
-            case .male:
-                return openAIVoices.first { $0.id == "echo" }
+            case .male, .neutral, .child, .elder:
+                return openAIVoices.first { $0.id.hasPrefix("speech:") }
+                    ?? openAIVoices.first { $0.id == "echo" }
             case .female:
-                return openAIVoices.first { $0.id == "nova" }
-            case .neutral:
-                return openAIVoices.first { $0.id == "alloy" }
-            default:
-                return openAIVoices.first { $0.id == "alloy" }
+                return openAIVoices.filter { $0.id.hasPrefix("speech:") }.dropFirst().first
+                    ?? openAIVoices.first { $0.id.hasPrefix("speech:") }
+                    ?? openAIVoices.first { $0.id == "nova" }
             }
         default:
             return nil
@@ -275,7 +279,8 @@ struct VoiceLibrary {
         case .azure:
             return azureVoices.first { $0.id == "zh-CN-YunxiNeural" } ?? azureVoices.first
         case .openai:
-            return openAIVoices.first { $0.id == "echo" } ?? openAIVoices.first
+            return openAIVoices.first { $0.id.hasPrefix("speech:") }
+                ?? openAIVoices.first { $0.id == "echo" } ?? openAIVoices.first
         default:
             return nil
         }
@@ -302,7 +307,8 @@ struct VoiceLibrary {
                 ?? azureVoices.first { $0.id == "zh-CN-XiaoxiaoNeural" }
                 ?? getPreferredNarrationVoice(for: .azure)
         case .openai:
-            return openAIVoices.first { $0.id == "nova" }
+            return openAIVoices.filter { $0.id.hasPrefix("speech:") }.dropFirst().first
+                ?? openAIVoices.first { $0.id == "nova" }
                 ?? openAIVoices.first { $0.id == "alloy" }
                 ?? getPreferredNarrationVoice(for: .openai)
         default:
